@@ -1,0 +1,217 @@
+basePath: /api/v1
+definitions:
+  core.Note:
+    properties:
+      content:
+        example: Это тест REST API
+        type: string
+      createdAt:
+        example: "2026-12-06T12:00:00Z"
+        type: string
+      id:
+        example: 1
+        type: integer
+      title:
+        example: Первая заметка
+        type: string
+      updatedAt:
+        example: "2026-12-06T12:05:00Z"
+        type: string
+    type: object
+  handlers.ErrorResponse:
+    properties:
+      error:
+        example: not_found
+        type: string
+    type: object
+  handlers.NoteCreate:
+    properties:
+      content:
+        example: Это тест Swagger UI
+        type: string
+      title:
+        example: Первая заметка
+        minLength: 1
+        type: string
+    required:
+    - title
+    type: object
+  handlers.NoteUpdate:
+    properties:
+      content:
+        example: Новый текст
+        type: string
+      title:
+        example: Обновлённая заметка
+        minLength: 1
+        type: string
+    type: object
+info:
+  contact: {}
+  description: CRUD заметок в памяти. Документация генерируется из Go-аннотаций.
+  title: Notes API
+  version: "1.0"
+paths:
+  /notes:
+    get:
+      description: Все заметки по возрастанию ID. Пустой результат — []. Поиск и пагинация
+        не реализованы.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/core.Note'
+            type: array
+        "500":
+          description: internal_server_error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      summary: Список заметок
+      tags:
+      - notes
+    post:
+      consumes:
+      - application/json
+      description: Заголовок обязателен и не может состоять из пробелов. ID и даты
+        задаёт сервер. Неизвестные поля запрещены. JSON не более 1 МиБ.
+      parameters:
+      - description: Новая заметка
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.NoteCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: Адрес созданной заметки
+              type: string
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: invalid_json или invalid_note_data
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "415":
+          description: json_required
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "500":
+          description: internal_server_error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      summary: Создать заметку
+      tags:
+      - notes
+  /notes/{id}:
+    delete:
+      parameters:
+      - description: Положительный ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: invalid_id
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "404":
+          description: not_found
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "500":
+          description: internal_server_error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      summary: Удалить заметку
+      tags:
+      - notes
+    get:
+      parameters:
+      - description: Положительный ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: invalid_id
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "404":
+          description: not_found
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "500":
+          description: internal_server_error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      summary: Получить заметку
+      tags:
+      - notes
+    patch:
+      consumes:
+      - application/json
+      description: Хотя бы одно строковое поле. Пустой title запрещён; пустой content
+        очищает текст. null не меняет поле; только null или пустой объект дают 400.
+        ID и createdAt сохраняются.
+      parameters:
+      - description: Положительный ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Изменяемые поля
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.NoteUpdate'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/core.Note'
+        "400":
+          description: invalid_json, invalid_id или invalid_note_data
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "404":
+          description: not_found
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "415":
+          description: json_required
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+        "500":
+          description: internal_server_error
+          schema:
+            $ref: '#/definitions/handlers.ErrorResponse'
+      summary: Частично обновить заметку
+      tags:
+      - notes
+swagger: "2.0"
